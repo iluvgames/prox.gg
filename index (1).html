@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>prox.gg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #000000;
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-focus: rgba(138, 92, 246, 0.4);
+    --text: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.35);
+    --text-dim: rgba(255, 255, 255, 0.5);
+    --accent: #8B5CF6;
+    --accent-glow: rgba(139, 92, 246, 0.15);
+    --chrome-bg: #0c0c10;
+    --chrome-surface: rgba(255,255,255,0.05);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { position: relative; }
+
+  canvas#constellation {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ════════════════════════════════════
+     HOME SCREEN
+     ════════════════════════════════════ */
+  .home-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 24px 80px;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .home-screen.hidden {
+    opacity: 0;
+    transform: scale(0.97);
+    pointer-events: none;
+  }
+
+  .logo {
+    margin-top: clamp(50px, 10vh, 130px);
+    font-family: 'Great Vibes', cursive;
+    font-size: clamp(48px, 7vw, 68px);
+    color: #fff;
+    letter-spacing: 2px;
+    user-select: none;
+    text-shadow: 0 0 40px rgba(139, 92, 246, 0.15);
+    animation: logoIn 1s ease-out both;
+  }
+  @keyframes logoIn {
+    from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .search-wrap {
+    margin-top: 32px;
+    width: 100%;
+    max-width: 540px;
+    animation: fadeUp 0.8s 0.15s ease-out both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .search-bar {
+    position: relative;
+    width: 100%;
+  }
+  .search-bar svg.search-icon {
+    position: absolute;
+    left: 18px; top: 50%;
+    transform: translateY(-50%);
+    width: 18px; height: 18px;
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: color 0.3s;
+  }
+  .search-bar input {
+    width: 100%;
+    padding: 14px 20px 14px 48px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+    backdrop-filter: blur(12px);
+  }
+  .search-bar input::placeholder { color: var(--text-muted); }
+  .search-bar input:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-glow), 0 4px 24px rgba(0,0,0,0.3);
+    background: rgba(255,255,255,0.06);
+  }
+  .search-bar input:focus ~ svg.search-icon { color: var(--accent); }
+
+  .search-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .search-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .search-hint kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 5px;
+    padding: 2px 6px;
+    color: var(--text-dim);
+  }
+  .search-engine-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.2);
+  }
+  .search-engine-badge .ddg-icon { width: 13px; height: 13px; opacity: 0.45; }
+
+  /* ── Quick Apps ── */
+  .apps-section {
+    margin-top: 40px;
+    width: 100%;
+    max-width: 540px;
+    animation: fadeUp 0.8s 0.3s ease-out both;
+  }
+  .apps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .apps-header h2 { font-size: 14px; font-weight: 500; color: var(--text-dim); }
+  .apps-header button {
+    background: none; border: none;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer;
+    padding: 4px 10px; border-radius: 8px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .apps-header button:hover { color: var(--text-dim); background: rgba(255,255,255,0.05); }
+
+  .apps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .app-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(.4,0,.2,1), background 0.2s, border-color 0.2s, box-shadow 0.25s;
+    text-decoration: none;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .app-tile::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 16px; opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(circle at 50% 0%, rgba(139,92,246,0.08), transparent 70%);
+  }
+  .app-tile:hover {
+    transform: translateY(-4px);
+    background: var(--surface-hover);
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .app-tile:hover::before { opacity: 1; }
+  .app-tile:active { transform: translateY(-1px) scale(0.97); }
+
+  .app-icon {
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; overflow: hidden; flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .app-icon img, .app-icon svg { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+  .app-label {
+    font-size: 11px; color: var(--text-dim); font-weight: 500;
+    position: relative; z-index: 1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%; text-align: center;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    position: fixed;
+    bottom: 0; right: 0;
+    padding: 16px 24px;
+    display: flex; align-items: center; gap: 6px;
+    z-index: 2;
+    flex-wrap: wrap; justify-content: flex-end;
+    transition: opacity 0.3s;
+  }
+  .footer.hidden { opacity: 0; pointer-events: none; }
+  .footer a {
+    color: var(--text-muted); text-decoration: none;
+    font-size: 12px; transition: color 0.2s;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .footer a:hover { color: var(--text-dim); }
+  .footer .dot { color: rgba(255,255,255,0.12); font-size: 10px; user-select: none; }
+  .footer .sparkle-icon { width: 12px; height: 12px; }
+
+  /* ════════════════════════════════════
+     BROWSER VIEW (in-page iframe)
+     ════════════════════════════════════ */
+  .browser-view {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    opacity: 0;
+    transform: scale(0.97) translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.35s cubic-bezier(.4,0,.2,1), transform 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  .browser-view.active {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+
+  /* Chrome toolbar */
+  .browser-chrome {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--chrome-bg);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  .chrome-btn {
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none;
+    color: var(--text-muted);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+  .chrome-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-dim); }
+  .chrome-btn:active { background: rgba(255,255,255,0.12); }
+  .chrome-btn svg { width: 18px; height: 18px; }
+  .chrome-btn.home-btn svg { width: 16px; height: 16px; }
+
+  .url-bar-wrap {
+    flex: 1;
+    position: relative;
+  }
+  .url-bar {
+    width: 100%;
+    padding: 8px 14px 8px 36px;
+    background: var(--chrome-surface);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', 'DM Sans', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, color 0.2s, background 0.2s;
+  }
+  .url-bar:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+    color: var(--text);
+    background: rgba(255,255,255,0.07);
+  }
+  .url-bar-icon {
+    position: absolute;
+    left: 11px; top: 50%;
+    transform: translateY(-50%);
+    width: 15px; height: 15px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .browser-frame-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .browser-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #111;
+  }
+
+  .frame-loading {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    z-index: 3;
+    animation: loadBar 1.8s ease-in-out infinite;
+  }
+  .frame-loading.done { display: none; }
+  @keyframes loadBar {
+    0%   { transform: scaleX(0); opacity: 1; }
+    50%  { transform: scaleX(0.7); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+  }
+
+  /* Blocked overlay — shown when iframe can't load */
+  .frame-blocked {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(0,0,0,0.92);
+    z-index: 4;
+    text-align: center;
+    padding: 24px;
+  }
+  .frame-blocked.show { display: flex; }
+  .frame-blocked .blocked-icon { font-size: 48px; opacity: 0.5; }
+  .frame-blocked h3 { font-size: 18px; color: var(--text-dim); font-weight: 500; }
+  .frame-blocked p { font-size: 13px; color: var(--text-muted); max-width: 360px; line-height: 1.5; }
+  .frame-blocked .open-external {
+    margin-top: 4px;
+    padding: 10px 24px;
+    background: var(--accent);
+    color: #fff;
+    border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .frame-blocked .open-external:hover { opacity: 0.85; transform: translateY(-1px); }
+  .frame-blocked .try-anyway {
+    padding: 8px 20px;
+    background: none;
+    color: var(--text-muted);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .frame-blocked .try-anyway:hover { color: var(--text-dim); border-color: rgba(255,255,255,0.2); }
+
+  /* ── UV Status Toast ── */
+  .uv-status {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    padding: 10px 20px;
+    background: rgba(18,18,22,0.95);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+    z-index: 200;
+    pointer-events: none;
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1), opacity 0.3s;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .uv-status.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  .uv-status .uv-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex-shrink: 0;
+  }
+  .uv-status .uv-dot.error { background: #ef4444; }
+  .uv-status .uv-dot.loading { background: #eab308; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ── Command Palette ── */
+  .palette-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 18vh;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .palette-overlay.open { opacity: 1; pointer-events: auto; }
+  .palette-box {
+    width: 100%; max-width: 480px; margin: 0 20px;
+    background: rgba(18,18,22,0.95);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; overflow: hidden;
+    transform: translateY(-10px) scale(0.98);
+    transition: transform 0.25s cubic-bezier(0.16,1,0.3,1);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+  }
+  .palette-overlay.open .palette-box { transform: translateY(0) scale(1); }
+  .palette-input {
+    width: 100%; padding: 16px 20px;
+    background: transparent; border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 15px; outline: none;
+  }
+  .palette-input::placeholder { color: var(--text-muted); }
+  .palette-results {
+    max-height: 280px; overflow-y: auto; padding: 8px;
+  }
+  .palette-results::-webkit-scrollbar { width: 4px; }
+  .palette-results::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+  .palette-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 10px;
+    cursor: pointer; transition: background 0.15s;
+    font-size: 14px; color: var(--text-dim);
+  }
+  .palette-item:hover, .palette-item.active { background: rgba(255,255,255,0.06); color: var(--text); }
+  .palette-item img { width: 20px; height: 20px; border-radius: 4px; opacity: 0.7; }
+  .palette-item .pi-emoji { font-size: 16px; width: 20px; text-align: center; }
+
+  @media (max-width: 600px) {
+    .apps-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .search-wrap, .apps-section { max-width: 100%; }
+    .footer { position: relative; justify-content: center; padding: 24px 16px; }
+    .logo { margin-top: 48px; }
+    .browser-chrome { padding: 6px 8px; gap: 6px; }
+    .url-bar { font-size: 12px; padding: 7px 12px 7px 32px; }
+  }
+  @media (max-width: 380px) {
+    .apps-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ── Modal Overlay ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(10px);
+    z-index: 150;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+    padding: 24px;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .modal-box {
+    width: 100%; max-width: 500px;
+    background: rgba(14,14,18,0.97);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    overflow: hidden;
+    transform: translateY(12px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-overlay.open .modal-box { transform: translateY(0) scale(1); }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .modal-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .modal-close {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none;
+    color: var(--text-muted);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    font-size: 18px;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+  .modal-body {
+    padding: 20px 24px 24px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-dim);
+  }
+  .modal-body h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 18px;
+    margin-bottom: 6px;
+  }
+  .modal-body h3:first-child { margin-top: 0; }
+  .modal-body p { margin-bottom: 10px; }
+  .modal-body a { color: var(--accent); text-decoration: none; }
+  .modal-body a:hover { text-decoration: underline; }
+  .modal-body::-webkit-scrollbar { width: 4px; }
+  .modal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  /* Settings-specific */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 14px; color: var(--text-dim); }
+  .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .toggle {
+    position: relative;
+    width: 42px; height: 24px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(18px); background: #fff; }
+
+  /* Credits list */
+  .credit-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .credit-item:last-child { border-bottom: none; }
+  .credit-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .credit-info { flex: 1; }
+  .credit-name { font-size: 14px; color: var(--text); font-weight: 500; }
+  .credit-role { font-size: 12px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<canvas id="constellation"></canvas>
+
+<!-- ═══ HOME SCREEN ═══ -->
+<div class="home-screen" id="homeScreen">
+  <div class="logo">prox.gg</div>
+  <div class="search-wrap">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="search..." autocomplete="off" spellcheck="false">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <div class="search-meta">
+      <div class="search-hint">Press <kbd>Ctrl+Y</kbd> to open command palette</div>
+      <div class="search-engine-badge" id="searchBadge">
+        <svg class="ddg-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#DE5833"/><circle cx="12" cy="12" r="6" fill="#fff"/><circle cx="12" cy="12" r="3" fill="#DE5833"/><ellipse cx="14" cy="10" rx="1" ry="1.5" fill="#333"/></svg>
+        Powered by DuckDuckGo — private search
+      </div>
+    </div>
+  </div>
+  <div class="apps-section">
+    <div class="apps-header">
+      <h2>Quick apps</h2>
+      <button id="editBtn">Edit</button>
+    </div>
+    <div class="apps-grid" id="appsGrid"></div>
+  </div>
+</div>
+
+<!-- ═══ BROWSER VIEW ═══ -->
+<div class="browser-view" id="browserView">
+  <div class="browser-chrome">
+    <!-- Back -->
+    <button class="chrome-btn" id="btnBack" title="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <!-- Forward -->
+    <button class="chrome-btn" id="btnForward" title="Forward">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <!-- Reload -->
+    <button class="chrome-btn" id="btnReload" title="Reload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <!-- URL Bar -->
+    <div class="url-bar-wrap">
+      <svg class="url-bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+      <input type="text" class="url-bar" id="urlBar" placeholder="Enter URL or search…" spellcheck="false" autocomplete="off">
+    </div>
+    <!-- Home -->
+    <button class="chrome-btn home-btn" id="btnHome" title="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </button>
+    <!-- External -->
+    <button class="chrome-btn" id="btnExternal" title="Open in new tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </button>
+  </div>
+
+  <div class="browser-frame-wrap">
+    <div class="frame-loading" id="frameLoading"></div>
+    <iframe class="browser-frame" id="browserFrame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-modals" allowfullscreen></iframe>
+    <div class="frame-blocked" id="frameBlocked">
+      <div class="blocked-icon">🔒</div>
+      <h3>This site can't be embedded</h3>
+      <p>Some websites block being displayed inside other pages for security. You can open it directly instead.</p>
+      <button class="open-external" id="btnOpenBlocked">Open in new tab</button>
+      <button class="try-anyway" id="btnTryAnyway">Load anyway</button>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer" id="footer">
+  <a href="https://discord.gg/YOUR-INVITE" target="_blank" rel="noopener" id="footerDiscord">Discord</a>
+  <span class="dot">•</span><a href="#" id="footerSettings" onclick="event.preventDefault(); openModal('settings')">Settings</a>
+  <span class="dot">•</span><a href="#" id="footerTerms" onclick="event.preventDefault(); openModal('terms')">Terms</a>
+  <span class="dot">•</span><a href="#" id="footerPrivacy" onclick="event.preventDefault(); openModal('privacy')">Privacy</a>
+  <span class="dot">•</span><a href="#" id="footerCredits" onclick="event.preventDefault(); openModal('credits')">Credits</a>
+</div>
+
+<!-- Command Palette -->
+<div class="palette-overlay" id="palette">
+  <div class="palette-box">
+    <input type="text" class="palette-input" id="paletteInput" placeholder="Type a command…">
+    <div class="palette-results" id="paletteResults"></div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Settings</h2>
+      <button class="modal-close" onclick="closeModal('settings')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Search Engine</div>
+          <div class="setting-desc">DuckDuckGo — private by default</div>
+        </div>
+        <select id="searchEngineSel" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--text-dim);padding:6px 10px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;cursor:pointer;">
+          <option value="duckduckgo" style="background:#1a1a1e;">DuckDuckGo</option>
+          <option value="google" style="background:#1a1a1e;">Google</option>
+          <option value="bing" style="background:#1a1a1e;">Bing</option>
+          <option value="brave" style="background:#1a1a1e;">Brave Search</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Open links in proxy</div>
+          <div class="setting-desc">Route all traffic through Ultraviolet</div>
+        </div>
+        <button class="toggle on" id="toggleProxy" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Background animation</div>
+          <div class="setting-desc">Constellation particle effect</div>
+        </div>
+        <button class="toggle on" id="toggleBg" onclick="toggleBackground(this)"></button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Tab cloak</div>
+          <div class="setting-desc">Disguise the browser tab as Google</div>
+        </div>
+        <button class="toggle" id="toggleCloak" onclick="toggleCloak(this)"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Terms Modal -->
+<div class="modal-overlay" id="modal-terms">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Terms of Service</h2>
+      <button class="modal-close" onclick="closeModal('terms')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>Last updated:</strong> March 2026</p>
+      <h3>1. Acceptance</h3>
+      <p>By using prox.gg you agree to these terms. If you don't agree, please stop using the service.</p>
+      <h3>2. Description of Service</h3>
+      <p>prox.gg provides a web-based homepage and proxy interface. The service is provided "as is" without warranties of any kind.</p>
+      <h3>3. Acceptable Use</h3>
+      <p>You agree not to use this service for any illegal activity, to harass others, distribute malware, or attempt to compromise the security of the service or its users.</p>
+      <h3>4. Disclaimer</h3>
+      <p>We are not responsible for the content of external websites accessed through the proxy. Use at your own discretion.</p>
+      <h3>5. Availability</h3>
+      <p>We do not guarantee 100% uptime and may modify or discontinue the service at any time without prior notice.</p>
+      <h3>6. Changes</h3>
+      <p>We reserve the right to update these terms. Continued use constitutes acceptance of any changes.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Privacy Modal -->
+<div class="modal-overlay" id="modal-privacy">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Privacy Policy</h2>
+      <button class="modal-close" onclick="closeModal('privacy')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>Last updated:</strong> March 2026</p>
+      <h3>Data Collection</h3>
+      <p>prox.gg does not collect, store, or sell personal data. We don't use cookies for tracking and don't require accounts.</p>
+      <h3>Search</h3>
+      <p>Search queries are routed through your chosen search engine (DuckDuckGo by default). We do not log or intercept your searches.</p>
+      <h3>Proxy Traffic</h3>
+      <p>Traffic routed through the Ultraviolet proxy is not logged, stored, or monitored by us. Your browsing activity remains private.</p>
+      <h3>Local Storage</h3>
+      <p>Settings and preferences are stored locally in your browser. We have no access to this data.</p>
+      <h3>Third Parties</h3>
+      <p>We load Google Fonts for typography and favicon services for app icons. These services may have their own privacy policies.</p>
+      <h3>Contact</h3>
+      <p>Questions? Reach out on our <a href="https://discord.gg/YOUR-INVITE" target="_blank">Discord server</a>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Credits Modal -->
+<div class="modal-overlay" id="modal-credits">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Credits</h2>
+      <button class="modal-close" onclick="closeModal('credits')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="credit-item">
+        <div class="credit-icon">🌐</div>
+        <div class="credit-info">
+          <div class="credit-name">prox.gg</div>
+          <div class="credit-role">Built with care for the community</div>
+        </div>
+      </div>
+      <div class="credit-item">
+        <div class="credit-icon">🔮</div>
+        <div class="credit-info">
+          <div class="credit-name">Ultraviolet</div>
+          <div class="credit-role">Web proxy framework by Titanium Network</div>
+        </div>
+      </div>
+      <div class="credit-item">
+        <div class="credit-icon">🦆</div>
+        <div class="credit-info">
+          <div class="credit-name">DuckDuckGo</div>
+          <div class="credit-role">Private search engine</div>
+        </div>
+      </div>
+      <div class="credit-item">
+        <div class="credit-icon">🔤</div>
+        <div class="credit-info">
+          <div class="credit-name">Google Fonts</div>
+          <div class="credit-role">Great Vibes, DM Sans, JetBrains Mono</div>
+        </div>
+      </div>
+      <div class="credit-item">
+        <div class="credit-icon">💜</div>
+        <div class="credit-info">
+          <div class="credit-name">You</div>
+          <div class="credit-role">Thanks for using prox.gg</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UV Status Toast -->
+<div class="uv-status" id="uvStatus">
+  <span class="uv-dot loading" id="uvDot"></span>
+  <span id="uvMsg">Connecting to proxy…</span>
+</div>
+
+<!-- Ultraviolet Scripts — these are served by your UV backend -->
+<script src="/uv/uv.bundle.js"></script>
+<script src="/uv/uv.config.js"></script>
+
+<script>
+// ════════════════════════════════════════
+// ULTRAVIOLET PROXY SETUP
+// ════════════════════════════════════════
+let uvReady = false;
+const uvStatusEl = document.getElementById('uvStatus');
+const uvDot = document.getElementById('uvDot');
+const uvMsg = document.getElementById('uvMsg');
+
+function showUvToast(message, type, duration) {
+  uvMsg.textContent = message;
+  uvDot.className = 'uv-dot ' + (type || '');
+  uvStatusEl.classList.add('show');
+  if (duration) setTimeout(() => uvStatusEl.classList.remove('show'), duration);
+}
+
+async function registerSW() {
+  try {
+    if (!navigator.serviceWorker) {
+      console.warn('Service workers not supported');
+      showUvToast('Proxy unavailable — no SW support', 'error', 4000);
+      return;
+    }
+    if (typeof __uv$config === 'undefined') {
+      console.warn('UV config not loaded — is the UV backend running?');
+      showUvToast('Proxy unavailable — backend not found', 'error', 4000);
+      return;
+    }
+
+    showUvToast('Connecting to proxy…', 'loading');
+
+    await navigator.serviceWorker.register('/uv/uv.sw.js', {
+      scope: __uv$config.prefix
+    });
+
+    uvReady = true;
+    showUvToast('Proxy connected', '', 2000);
+    console.log('UV service worker registered');
+  } catch (err) {
+    console.error('UV SW registration failed:', err);
+    showUvToast('Proxy offline — loading direct', 'error', 4000);
+  }
+}
+
+registerSW();
+
+/**
+ * Encode a URL through Ultraviolet.
+ * Returns the proxied path (e.g. /service/hvtrs8%2F...) or
+ * the original URL if UV isn't available.
+ */
+function uvEncode(url) {
+  if (!uvReady || typeof __uv$config === 'undefined') return null;
+  try {
+    return __uv$config.prefix + __uv$config.encodeUrl(url);
+  } catch {
+    return null;
+  }
+}
+
+// ════════════════════════════════════════
+// CONSTELLATION
+// ════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('constellation');
+  const ctx = canvas.getContext('2d');
+  let W, H, nodes = [], mouse = { x: -1000, y: -1000 };
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function createNodes() {
+    const count = Math.max(40, Math.floor(90 * (W / 1400)));
+    nodes = [];
+    for (let i = 0; i < count; i++) {
+      const br = Math.random() < 0.6;
+      const x = br ? W * 0.4 + Math.random() * W * 0.6 : Math.random() * W;
+      const be = Math.random() < 0.35;
+      const y = be ? (Math.random() < 0.5 ? Math.random() * H * 0.25 : H * 0.75 + Math.random() * H * 0.25) : Math.random() * H;
+      nodes.push({ x, y, vx: (Math.random()-.5)*.25, vy: (Math.random()-.5)*.25,
+        r: Math.random()*1.5+.5, ba: Math.random()*.4+.2, p: Math.random()*6.28, ps: Math.random()*.008+.003 });
+    }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      a.p += a.ps; a.x += a.vx; a.y += a.vy;
+      if (a.x < -20) a.x = W+20; if (a.x > W+20) a.x = -20;
+      if (a.y < -20) a.y = H+20; if (a.y > H+20) a.y = -20;
+      const dx0 = a.x-mouse.x, dy0 = a.y-mouse.y, md = Math.sqrt(dx0*dx0+dy0*dy0);
+      if (md < 180 && md > 0) { const f=(1-md/180)*.04; a.vx+=dx0/md*f; a.vy+=dy0/md*f; }
+      a.vx *= .998; a.vy *= .998;
+      for (let j = i+1; j < nodes.length; j++) {
+        const b=nodes[j], dx=a.x-b.x, dy=a.y-b.y, d=Math.sqrt(dx*dx+dy*dy);
+        if (d < 140) { ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+          ctx.strokeStyle=`rgba(139,92,246,${(1-d/140)*.12})`; ctx.lineWidth=.6; ctx.stroke(); }
+      }
+    }
+    for (const n of nodes) {
+      const al = n.ba * (.6+.4*Math.sin(n.p));
+      ctx.beginPath(); ctx.arc(n.x,n.y,n.r*3,0,6.28); ctx.fillStyle=`rgba(139,92,246,${al*.15})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,6.28); ctx.fillStyle=`rgba(200,180,255,${al})`; ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize', ()=>{ resize(); createNodes(); });
+  document.addEventListener('mousemove', e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+  resize(); createNodes(); draw();
+})();
+
+// ════════════════════════════════════════
+// APP DATA
+// ════════════════════════════════════════
+const fallbackSVG = {
+  'YouTube':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#FF0000"/><polygon points="20,14 20,34 35,24" fill="#fff"/></svg>',
+  'GitHub':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#181818"/><path d="M24 8C15.16 8 8 15.16 8 24c0 7.08 4.58 13.08 10.94 15.18.8.14 1.1-.34 1.1-.76v-2.68c-4.46.96-5.4-2.14-5.4-2.14-.72-1.84-1.78-2.32-1.78-2.32-1.44-.98.12-.96.12-.96 1.6.12 2.44 1.64 2.44 1.64 1.42 2.44 3.72 1.74 4.64 1.32.14-1.04.56-1.74 1.02-2.14-3.56-.4-7.3-1.78-7.3-7.92 0-1.76.62-3.18 1.64-4.3-.16-.4-.72-2.04.16-4.24 0 0 1.34-.42 4.4 1.64a15.2 15.2 0 018.02 0c3.04-2.06 4.38-1.64 4.38-1.64.88 2.2.34 3.84.16 4.24 1.02 1.12 1.64 2.54 1.64 4.3 0 6.16-3.76 7.5-7.34 7.9.58.5 1.1 1.48 1.1 2.98v4.42c0 .42.28.92 1.12.76C35.44 37.06 40 31.06 40 24c0-8.84-7.16-16-16-16z" fill="white"/></svg>',
+  'Discord':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#5865F2"/><path d="M33.6 15.86a22.34 22.34 0 00-5.54-1.72.08.08 0 00-.09.04c-.24.42-.5.98-.69 1.42a20.62 20.62 0 00-6.18 0c-.2-.44-.46-1-.7-1.42a.08.08 0 00-.09-.04 22.28 22.28 0 00-5.54 1.72c-3.53 5.28-4.5 10.42-4.02 15.5a22.5 22.5 0 006.78 3.42c.52-.72.98-1.48 1.38-2.28a14.82 14.82 0 01-2.12-1.02c.14-.1.28-.22.42-.34 4.44 2.02 9.24 2.02 13.62 0 .14.12.28.24.42.34-.68.4-1.38.74-2.12 1.02.4.8.86 1.56 1.38 2.28a22.44 22.44 0 006.8-3.42c.56-5.82-.94-10.92-3.98-15.5zM19.3 28.8c-1.34 0-2.44-1.24-2.44-2.76s1.08-2.76 2.44-2.76 2.46 1.26 2.44 2.76c0 1.52-1.08 2.76-2.44 2.76zm9.02 0c-1.34 0-2.44-1.24-2.44-2.76s1.08-2.76 2.44-2.76 2.46 1.26 2.44 2.76c0 1.52-1.06 2.76-2.44 2.76z" fill="white"/></svg>',
+  'TikTok':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#010101"/><path d="M33.2 18.4c-1.9 0-3.6-.8-4.8-2-.9-1-1.5-2.3-1.6-3.7h-3.5v17c0 2.2-1.8 4-4 4s-4-1.8-4-4 1.8-4 4-4c.4 0 .7.1 1.1.2v-3.6c-.4 0-.7-.1-1.1-.1-4.1 0-7.5 3.4-7.5 7.5s3.4 7.5 7.5 7.5 7.5-3.4 7.5-7.5V22c1.6 1.2 3.5 1.8 5.5 1.8v-3.4c-.4 0-.7-.1-1.1-.1z" fill="white"/></svg>',
+  'Google':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#202124"/><path d="M36.24 24.27c0-.97-.08-1.9-.24-2.8H24v5.3h6.88a5.88 5.88 0 01-2.56 3.86v3.2h4.14c2.42-2.24 3.82-5.52 3.82-9.56z" fill="#4285F4"/><path d="M24 37c3.46 0 6.36-1.14 8.48-3.1l-4.14-3.2c-1.14.78-2.62 1.22-4.34 1.22-3.34 0-6.16-2.26-7.18-5.28h-4.28v3.3A12.78 12.78 0 0024 37z" fill="#34A853"/><path d="M16.82 26.64a7.66 7.66 0 010-4.9v-3.3h-4.28a12.82 12.82 0 000 11.5l4.28-3.3z" fill="#FBBC05"/><path d="M24 16.46c1.88 0 3.58.64 4.9 1.9l3.68-3.68C30.34 12.66 27.44 11.4 24 11.4a12.78 12.78 0 00-11.46 7.04l4.28 3.3c1.02-3.02 3.84-5.28 7.18-5.28z" fill="#EA4335"/></svg>',
+  'Twitter / X':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#000"/><path d="M28.86 13h4.05l-8.84 10.1L34 35h-8.14l-6.38-8.34L12.42 35H8.36l9.46-10.8L8 13h8.34l5.76 7.62L28.86 13zm-1.42 19.78h2.24L16.78 15.3h-2.4l13.06 17.48z" fill="white"/></svg>',
+  'Roblox':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#1a1a2e"/><g transform="translate(24,24) rotate(-12)"><rect x="-10" y="-10" width="20" height="20" rx="3" fill="none" stroke="#ccc" stroke-width="2.5"/><rect x="-3" y="-3" width="6" height="6" rx="1" fill="#ccc"/></g></svg>',
+  'Reddit':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#FF4500"/><circle cx="24" cy="27" r="10" fill="white"/><ellipse cx="20" cy="26" rx="2" ry="2.2" fill="#FF4500"/><ellipse cx="28" cy="26" rx="2" ry="2.2" fill="#FF4500"/><path d="M20.5 30c0 0 1.5 1.8 3.5 1.8s3.5-1.8 3.5-1.8" fill="none" stroke="#FF4500" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  'Twitch':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#9146FF"/><path d="M14 10l-3 7v20h8v4h4l4-4h6l8-8V10H14zm21 16l-5 5h-6l-4 4v-4h-5V13h20v13z" fill="white"/><rect x="26" y="17" width="3" height="8" rx="1" fill="white"/><rect x="20" y="17" width="3" height="8" rx="1" fill="white"/></svg>',
+  'Spotify':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#1DB954"/><g transform="translate(24,25)"><path d="M-9 3c5.33-3.2 15.33-3.2 20.67 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><path d="M-7-2c4.67-2.8 12.67-2.8 17.33 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><path d="M-5-7c3.33-2 10-2 13.33 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></g></svg>',
+  'Netflix':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#000"/><path d="M17 12h4.5l5.5 16V12H31v24h-4.5L21 20v16h-4V12z" fill="#E50914"/></svg>',
+  'ChatGPT':'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#10A37F"/><circle cx="24" cy="24" r="3.5" fill="white"/><path d="M24 14v-2M24 36v-2M14 24h-2M36 24h-2M17.17 17.17l-1.41-1.41M32.24 32.24l-1.41-1.41M17.17 30.83l-1.41 1.41M32.24 15.76l-1.41 1.41" stroke="white" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="24" r="9" fill="none" stroke="white" stroke-width="2" opacity="0.5"/></svg>',
+};
+
+const apps = [
+  { name:'YouTube',     url:'https://youtube.com',     domain:'youtube.com' },
+  { name:'GitHub',      url:'https://github.com',      domain:'github.com' },
+  { name:'Discord',     url:'https://discord.com',     domain:'discord.com' },
+  { name:'TikTok',      url:'https://tiktok.com',      domain:'tiktok.com' },
+  { name:'Google',      url:'https://google.com',      domain:'google.com' },
+  { name:'Twitter / X', url:'https://x.com',           domain:'x.com' },
+  { name:'Roblox',      url:'https://roblox.com',      domain:'roblox.com' },
+  { name:'Reddit',      url:'https://reddit.com',      domain:'reddit.com' },
+  { name:'Twitch',      url:'https://twitch.tv',       domain:'twitch.tv' },
+  { name:'Spotify',     url:'https://spotify.com',     domain:'spotify.com' },
+  { name:'Netflix',     url:'https://netflix.com',     domain:'netflix.com' },
+  { name:'ChatGPT',     url:'https://chat.openai.com', domain:'openai.com' },
+];
+
+// ════════════════════════════════════════
+// DOM REFS
+// ════════════════════════════════════════
+const homeScreen   = document.getElementById('homeScreen');
+const browserView  = document.getElementById('browserView');
+const browserFrame = document.getElementById('browserFrame');
+const urlBar       = document.getElementById('urlBar');
+const frameLoading = document.getElementById('frameLoading');
+const frameBlocked = document.getElementById('frameBlocked');
+const footer       = document.getElementById('footer');
+const searchInput  = document.getElementById('searchInput');
+
+let currentUrl = '';
+let navHistory = [];
+let navIndex = -1;
+
+// ════════════════════════════════════════
+// BROWSER NAVIGATION (UV-powered)
+// ════════════════════════════════════════
+
+function navigate(url) {
+  /* Normalize URL */
+  if (!/^https?:\/\//i.test(url)) {
+    if (/^[\w-]+\.\w{2,}/.test(url)) {
+      url = 'https://' + url;
+    } else {
+      url = getSearchUrl(url);
+    }
+  }
+
+  currentUrl = url;
+  urlBar.value = url;
+
+  /* Track history */
+  if (navIndex < navHistory.length - 1) navHistory = navHistory.slice(0, navIndex + 1);
+  navHistory.push(url);
+  navIndex = navHistory.length - 1;
+
+  /* Show browser view */
+  homeScreen.classList.add('hidden');
+  browserView.classList.add('active');
+  footer.classList.add('hidden');
+
+  /* Show loading */
+  frameLoading.classList.remove('done');
+  frameBlocked.classList.remove('show');
+
+  /* Try to load through Ultraviolet proxy */
+  const proxied = uvEncode(url);
+  if (proxied) {
+    /* UV is ready — route through proxy (bypasses iframe blocks) */
+    browserFrame.src = proxied;
+  } else {
+    /* UV not available — fall back to direct load with block detection */
+    if (isLikelyBlocked(url)) {
+      frameBlocked.classList.add('show');
+      frameLoading.classList.add('done');
+      browserFrame.src = 'about:blank';
+    } else {
+      browserFrame.src = url;
+    }
+  }
+}
+
+/* Sites known to block iframes — only used as fallback when UV is offline */
+const KNOWN_BLOCKERS = ['google.com','youtube.com','github.com','discord.com','x.com',
+  'twitter.com','tiktok.com','reddit.com','netflix.com','spotify.com','twitch.tv',
+  'roblox.com','openai.com','chat.openai.com','facebook.com','instagram.com','linkedin.com'];
+
+function isLikelyBlocked(url) {
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\./,'');
+    return KNOWN_BLOCKERS.some(d => hostname === d || hostname.endsWith('.'+d));
+  } catch { return false; }
+}
+
+function goHome() {
+  browserFrame.src = 'about:blank';
+  browserView.classList.remove('active');
+  homeScreen.classList.remove('hidden');
+  footer.classList.remove('hidden');
+  currentUrl = '';
+  urlBar.value = '';
+}
+
+/* iframe load events */
+browserFrame.addEventListener('load', () => {
+  frameLoading.classList.add('done');
+});
+
+/* Helper for back/forward to load a URL from history */
+function loadFromHistory(url) {
+  currentUrl = url;
+  urlBar.value = url;
+  frameBlocked.classList.remove('show');
+  frameLoading.classList.remove('done');
+
+  const proxied = uvEncode(url);
+  if (proxied) {
+    browserFrame.src = proxied;
+  } else if (isLikelyBlocked(url)) {
+    frameBlocked.classList.add('show');
+    frameLoading.classList.add('done');
+    browserFrame.src = 'about:blank';
+  } else {
+    browserFrame.src = url;
+  }
+}
+
+/* Toolbar buttons */
+document.getElementById('btnBack').addEventListener('click', () => {
+  if (navIndex > 0) { navIndex--; loadFromHistory(navHistory[navIndex]); }
+});
+document.getElementById('btnForward').addEventListener('click', () => {
+  if (navIndex < navHistory.length - 1) { navIndex++; loadFromHistory(navHistory[navIndex]); }
+});
+document.getElementById('btnReload').addEventListener('click', () => {
+  if (currentUrl) loadFromHistory(currentUrl);
+});
+document.getElementById('btnHome').addEventListener('click', goHome);
+document.getElementById('btnExternal').addEventListener('click', () => {
+  if (currentUrl) window.open(currentUrl, '_blank');
+});
+document.getElementById('btnOpenBlocked').addEventListener('click', () => {
+  if (currentUrl) window.open(currentUrl, '_blank');
+});
+document.getElementById('btnTryAnyway').addEventListener('click', () => {
+  frameBlocked.classList.remove('show');
+  frameLoading.classList.remove('done');
+  /* Try UV one more time, otherwise direct load */
+  const proxied = uvEncode(currentUrl);
+  browserFrame.src = proxied || currentUrl;
+});
+
+/* URL bar navigation */
+urlBar.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const q = urlBar.value.trim();
+    if (q) navigate(q);
+    urlBar.blur();
+  }
+});
+urlBar.addEventListener('focus', () => urlBar.select());
+
+// ════════════════════════════════════════
+// BUILD APPS GRID
+// ════════════════════════════════════════
+const grid = document.getElementById('appsGrid');
+apps.forEach(app => {
+  const tile = document.createElement('div');
+  tile.className = 'app-tile';
+  tile.addEventListener('click', () => navigate(app.url));
+
+  const iconDiv = document.createElement('div');
+  iconDiv.className = 'app-icon';
+  const img = document.createElement('img');
+  img.src = `https://www.google.com/s2/favicons?domain=${app.domain}&sz=128`;
+  img.alt = app.name; img.loading = 'lazy';
+  let fb = false;
+  img.onerror = function() {
+    if (!fb) { fb = true; this.src = `https://icons.duckduckgo.com/ip3/${app.domain}.ico`; }
+    else { this.remove(); if (fallbackSVG[app.name]) iconDiv.innerHTML = fallbackSVG[app.name]; }
+  };
+  iconDiv.appendChild(img);
+
+  const label = document.createElement('span');
+  label.className = 'app-label';
+  label.textContent = app.name;
+
+  tile.appendChild(iconDiv);
+  tile.appendChild(label);
+  grid.appendChild(tile);
+});
+
+// ════════════════════════════════════════
+// SEARCH — DuckDuckGo (through UV proxy)
+// ════════════════════════════════════════
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const q = searchInput.value.trim();
+    if (!q) return;
+    if (/^(https?:\/\/|[\w-]+\.\w{2,})/.test(q)) {
+      navigate(q.startsWith('http') ? q : 'https://' + q);
+    } else {
+      navigate(getSearchUrl(q));
+    }
+  }
+});
+
+// ════════════════════════════════════════
+// COMMAND PALETTE
+// ════════════════════════════════════════
+const palette = document.getElementById('palette');
+const paletteInput = document.getElementById('paletteInput');
+const paletteResults = document.getElementById('paletteResults');
+let paletteOpen = false;
+
+const commands = [
+  { label:'Search the web', emoji:'🔍', action:()=>{ closePalette(); goHome(); setTimeout(()=>searchInput.focus(),100); } },
+  { label:'Go Home', emoji:'🏠', action:()=>{ closePalette(); goHome(); } },
+  ...apps.map(a=>({ label:`Open ${a.name}`, domain:a.domain, action:()=>{ closePalette(); navigate(a.url); } })),
+  { label:'Settings', emoji:'⚙️', action:()=>{ closePalette(); } },
+];
+
+function openPalette() {
+  paletteOpen = true;
+  palette.classList.add('open');
+  paletteInput.value = '';
+  renderPaletteItems('');
+  setTimeout(()=>paletteInput.focus(), 50);
+}
+function closePalette() {
+  paletteOpen = false;
+  palette.classList.remove('open');
+}
+function renderPaletteItems(filter) {
+  const f = filter.toLowerCase();
+  const items = commands.filter(c => c.label.toLowerCase().includes(f));
+  paletteResults.innerHTML = '';
+  items.forEach((cmd, i) => {
+    const el = document.createElement('div');
+    el.className = 'palette-item' + (i === 0 ? ' active' : '');
+    if (cmd.domain) {
+      const img = document.createElement('img');
+      img.src = `https://www.google.com/s2/favicons?domain=${cmd.domain}&sz=64`;
+      img.onerror = function(){ this.style.display='none'; };
+      el.appendChild(img);
+    } else if (cmd.emoji) {
+      const s = document.createElement('span');
+      s.className = 'pi-emoji'; s.textContent = cmd.emoji;
+      el.appendChild(s);
+    }
+    const t = document.createElement('span');
+    t.textContent = cmd.label; el.appendChild(t);
+    el.addEventListener('click', ()=>{ cmd.action(); closePalette(); });
+    paletteResults.appendChild(el);
+  });
+}
+paletteInput.addEventListener('input', ()=>renderPaletteItems(paletteInput.value));
+paletteInput.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closePalette();
+  if (e.key === 'Enter') {
+    const q = paletteInput.value.trim();
+    const active = paletteResults.querySelector('.palette-item.active') || paletteResults.querySelector('.palette-item');
+    if (active) active.click();
+    else if (q) { closePalette(); navigate(q); }
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const items = [...paletteResults.querySelectorAll('.palette-item')];
+    const idx = items.findIndex(el => el.classList.contains('active'));
+    items.forEach(el => el.classList.remove('active'));
+    const next = e.key === 'ArrowDown' ? (idx+1)%items.length : (idx-1+items.length)%items.length;
+    if (items[next]) { items[next].classList.add('active'); items[next].scrollIntoView({block:'nearest'}); }
+  }
+});
+palette.addEventListener('click', e => { if (e.target === palette) closePalette(); });
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'y') { e.preventDefault(); paletteOpen ? closePalette() : openPalette(); }
+  if (e.key === 'Escape') {
+    if (paletteOpen) closePalette();
+    else if (browserView.classList.contains('active')) goHome();
+  }
+});
+
+// Auto-focus
+addEventListener('load', ()=> setTimeout(()=>searchInput.focus(), 300));
+
+// ════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════
+function openModal(id) {
+  const el = document.getElementById('modal-' + id);
+  if (el) el.classList.add('open');
+}
+function closeModal(id) {
+  const el = document.getElementById('modal-' + id);
+  if (el) el.classList.remove('open');
+}
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+// Close modal on Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+});
+
+// ════════════════════════════════════════
+// SETTINGS FUNCTIONALITY
+// ════════════════════════════════════════
+const searchEngines = {
+  duckduckgo: 'https://duckduckgo.com/?q=',
+  google: 'https://www.google.com/search?q=',
+  bing: 'https://www.bing.com/search?q=',
+  brave: 'https://search.brave.com/search?q='
+};
+let currentSearchEngine = localStorage.getItem('prox-search-engine') || 'duckduckgo';
+
+// Restore saved search engine
+const searchEngineSel = document.getElementById('searchEngineSel');
+searchEngineSel.value = currentSearchEngine;
+searchEngineSel.addEventListener('change', () => {
+  currentSearchEngine = searchEngineSel.value;
+  localStorage.setItem('prox-search-engine', currentSearchEngine);
+  updateSearchBadge();
+});
+
+const badgeNames = { duckduckgo:'DuckDuckGo — private search', google:'Google', bing:'Bing', brave:'Brave Search — private search' };
+function updateSearchBadge() {
+  const badge = document.getElementById('searchBadge');
+  if (badge) badge.lastChild.textContent = ' Powered by ' + (badgeNames[currentSearchEngine] || 'DuckDuckGo');
+}
+updateSearchBadge();
+
+// Override the search URL builder
+function getSearchUrl(query) {
+  return (searchEngines[currentSearchEngine] || searchEngines.duckduckgo) + encodeURIComponent(query);
+}
+
+// Background toggle
+function toggleBackground(btn) {
+  btn.classList.toggle('on');
+  const canvas = document.getElementById('constellation');
+  canvas.style.display = btn.classList.contains('on') ? '' : 'none';
+}
+
+// Tab cloak
+const originalTitle = document.title;
+const originalIcon = null;
+function toggleCloak(btn) {
+  btn.classList.toggle('on');
+  if (btn.classList.contains('on')) {
+    document.title = 'Google';
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    link.href = 'https://www.google.com/favicon.ico';
+  } else {
+    document.title = 'prox.gg';
+    const link = document.querySelector("link[rel~='icon']");
+    if (link) link.remove();
+  }
+}
+</script>
+</body>
+</html>
